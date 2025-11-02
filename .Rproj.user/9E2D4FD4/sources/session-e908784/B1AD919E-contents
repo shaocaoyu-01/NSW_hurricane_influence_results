@@ -1,0 +1,238 @@
+---
+title: "ETC5512: Assignment 1"
+author: "Caoyu Shao" 
+editor: visual
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE) 
+```
+
+## Case Study 1
+
+### Data
+
+The data downloaded from the NSW traffic portal is saved in file `NSW_cyclone_incidents_raw.csv` in the `data` directory.
+
+The processed data is saved in the file `NSW_cyclone_incidents_processed.csv` in the `data` directory.
+
+To get started in read in the raw data that you downloaded directly from the portal.
+
+```{r}
+library(tidyverse)
+library(here)
+
+# Read in your raw data here
+
+```
+
+### Documenting your workflow
+
+**Steps to download the data**
+
+Write the steps here you took to download the raw data here.
+
+1.  Navigate to the NSW cyclone incidents data by going to <https://www.livetraffic.com/historical-data-search>
+
+2.  Select the "Date range" from the left box, in this report, we choose the past 30 days.
+
+3.  Then fill the blank with **Lismore** under the line "enter a location"
+
+4.  Then choose the **50km** as radius
+
+5.  In the table , we find search icon, click on it, and we will see the different signs which mean the impacts from the ex-Tropical Cyclone Alfred.
+
+6.  If the data is proper, and then click on the button "Download CSV"
+
+**Steps to process the data**
+
+Write the steps here you took to process the raw data. The final step should be saving the processed data.
+
+1.  read the data
+
+```{r}
+library(readr)
+cyclone_data <- read_csv("data/NSW_cyclone_incidents_raw.csv", skip = 6)
+#Due to the raw data has metadata on the top of the table, and it will lead to the mistake if we don't skip the metadata.So we choose to skip the first 6 lines.
+```
+
+2.  filter the data which is related to Alfred
+
+```{r}
+library(dplyr)
+alfred_rows <- cyclone_data %>%
+  filter(grepl("alfred", Title, ignore.case = TRUE))
+names(alfred_rows)
+head(alfred_rows)
+# I have searched the cyclone_data for key words "Alfred" and found nothing about it(alfred_rows have no observations).
+cyclone_data <- cyclone_data %>%
+  mutate(
+    Created_dt = as.POSIXct(
+      strptime(Created, "%a %d %b %Y %I:%M%p", tz = "Australia/Sydney")
+    )
+  )
+data_after_2025_03_07 <- cyclone_data %>%
+  filter(Created_dt >= as.POSIXct("2025-03-07", tz = "Australia/Sydney"))
+nrow(data_after_2025_03_07)         
+range(data_after_2025_03_07$Created_dt, na.rm = TRUE) 
+#And then we turn to Goole，I found that the Alfred made landfall in 7 Mar, 2025. So I choose to filter the data by date. Then we get the "data_after_2025_03_07", which is qualified for assignment)
+```
+
+3.  In the "Title" volumn, we filter the incidents which is related to Alfred.
+
+```{r}
+cat("Unique values:", length(unique(data_after_2025_03_07$Title)), "\n\n")
+sort(table(data_after_2025_03_07$Title), decreasing = TRUE)
+# What we need to do is to filter the incidents which is related to cyclone
+library(dplyr)
+data_relevant <- data_after_2025_03_07 %>%
+  filter(grepl("FLOODING|ADVERSE WEATHER Water over road|HAZARD Fallen tree|ADVERSE WEATHER Cyclone|HAZARD Road damage|CHANGED TRAFFIC CONDITIONS|HAZARD Water over road|HAZARD Water over road|HAZARD|HAZARD Wires down|HAZARD Debris|HAZARD Landslide|CHANGED TRAFFIC CONDITIONS Road Closure|ADVERSE WEATHER|EMERGENCY ROADWORK", Title, ignore.case = TRUE))
+```
+
+4.  select the varieties
+
+```{r}
+library(dplyr)
+cyclone_selected <- data_relevant %>% 
+  select("Title", "Location", "Created_dt", "Version", "Updated", "Coordinates")
+```
+
+5.  rename the data and store it into the data file
+
+```{r}
+library(readr)
+write_csv(cyclone_selected, "data/NSW_cyclone_incidents_processed.csv")
+
+```
+
+Documenting your Data
+
+-   title：Alfred impact on road
+-   creator：Caoyu Shao(35323876)
+-   date_created: 3/22/2025
+-   source: [NSW Government Portal](https://www.livetraffic.com/historical-data-search)
+-   **explanation of the different variables**: **1.Titles mean** the different types of incidents. **2.The location** means the places where these incidents happen. **3.created_dt** means the time when the incident was reported. **4.version** means that during the process there are many reports which is regulated by time.it means this is the number of times this incident has been reported. **5.Updated** means time to report the incident **6.Coordinates** mean precise latitude and longitude
+-   **reasons for choosing Lismore and the date after 3/7/2025**: **1.location**, it is located on the north-east of NSW, near the sea, susceptible for the cyclone from the tropical areas and the sea **2. it** **suffered from cyclone for many times in history,** so choose this place could help us research because data here is much accurate than other places simply due to abundance of experience. **3.data accessibility and diveristy,** we could download the data easily from NSW portal and from the map we could see various kinds of incident happen here. **4.Alfred didn't make landfall until 3/7/2025,** and that's why I choose to filter the data after that.
+-   **The reason for us to select incidents** is that the incidents types are caused by cyclone like flooding, adverse weather water over road, hazard fallen tree, adverse weather cyclone, hazard road damage, changed traffic conditions, hazard water over road, hazard water over road, hazard, hazard wires down, hazard debris, hazard landslide, changed traffic conditions road closure, adverse weather, emergency roadwork directly or undirectly.
+-   **The data sample** is a representative of the population. **The population** is that all places where roads are impacted by Alfred.
+-   **Any limitation**: All the incidents are reported by drivers, and this will lead to more reports in busy roads while some incidents may be reported much later than it happened because few drivers would run across and even worse never reported in the record.
+-   **licence information**: We could freely copy, distribute and use the data, but we need to acknowledge its origins. When we need to modify the data, we need to write down clearly about what modification we have made to the data.
+
+## Case Study 2
+
+### Data
+
+The data downloaded for this case study is downloaded directly from the API and does not need to be locally stored as your steps should be reproducible below.
+
+The processed data is saved in the file `NSW_kangaroo_sightings_processed.csv` in the `data` directory.
+
+### Documenting your workflow
+
+**Steps to download the data**
+
+Write the steps here you took to download the raw data from the Australian Living Atlas API in R.
+
+1.Download the data that we need by using galah packages
+
+```{r}
+# R example using galah package for reproducibility
+library(galah)
+galah_config(email="csha0058@student.monash.edu")  
+# that is my ALA account email
+```
+
+**Steps to process the data**
+
+1.select the date length and location
+
+```{r}
+kangaroo_data <- galah_call() |>
+  identify("Macropus giganteus") |>
+  filter(year >= 2019, year <= 2025, stateProvince == "New South Wales") |>     
+  galah_select(group = "basic") |>                     
+  collect()  
+# To make sure that our data is enough and diverse, we choose the occurence data of eastern grey kangaroo(Macropus giganteus) from 2019 to 2025, in all 7 years. According to the request of assignment we choose NSW as our location.
+ 
+```
+
+2.choose the relevant variables
+
+```{r}
+ library(dplyr)
+
+kangaroo_related <- kangaroo_data |>
+  select("eventDate", "decimalLatitude", "decimalLongitude", 
+         "scientificName", "dataResourceName")
+
+```
+
+3.complete download and then move it to the proper position
+
+```{r}
+write.csv(kangaroo_related, "data/NSW_kangaroo_sightings_processed.csv", row.names = FALSE)
+#then move to data file,by put the kangaroo_data to data files by click on the more option and then move to data files
+```
+
+### Documenting your Data
+
+Here is where you provide details of:
+
+-   **Description of all variables**: **1.eventDate**：it means the date the grey kangaroo occur **2.decimal_latitude:**Decimal Latitude is a geographic coordinate expressed as a single decimal number, indicating how far north or south a location is from the Equator. **3.decimal_longitude**:Decimal Longitude is a geographic coordinate expressed as a decimal number that shows how far east or west a place is from the Prime Meridian (0° Longitude). **4.locality**：it means the location where it is found. **5.scientific_name:** it means the name of eastern grey kangaroo **6.data_source_name**: it means the name where the data come from ）
+-   **license information:** We could freely copy, distribute and use the data, but we need to acknowledge its origins. When we need to modify the data, we need to write down clearly about what modification we have made to the data.
+-   **Any limitations**: First of all, all of our data are based on observation, they may be observed in where there are many people, near the town, near the road. In the places where is remote, no records appear. Besides, the occurence record will vary between different time.For example, in the daytime, more records, but in the evening, less records. Lastly, observations may not so accurate in location and it will lead to bias.
+
+### Citations
+
+Wickham H, Averick M, Bryan J, Chang W, McGowan LD, François R, Grolemund G, Hayes A, Henry L, Hester J, Kuhn M, Pedersen TL, Miller E, Bache SM, Müller K, Ooms J, Robinson D, Seidel DP, Spinu V, Takahashi K, Vaughan D, Wilke C, Woo K, Yutani H (2019). “Welcome to the tidyverse.” *Journal of Open Source Software*, *4*(43), 1686. doi:10.21105/joss.01686 <https://doi.org/10.21105/joss.01686>.
+
+Müller K (2020). *here: A Simpler Way to Find Your Files*. R package version 1.0.1, <https://CRAN.R-project.org/package=here>.
+
+```{R}
+citation("tidyverse")
+citation("here")
+citation("readr")
+citation("dplyr")
+citation("galah")
+```
+
+### AI acknowledgment
+
+#### case1
+
+##### Data acknowldgement
+
+This study includes data obtained from the [Live Traffic NSW Historical Data Portal](https://livetraffic.com/historical-data-search), provided by Transport for New South Wales (Transport for NSW). The data is publicly available and is used here for research and educational purposes. We gratefully acknowledge the NSW Government for providing access to this resource.
+
+##### Query details
+
+-   **Source**: Live Traffic NSW
+
+-   **Area of Interest**: 50 km radius around Lismore, NSW
+
+-   **Time Range**: \[2025.3.7-2025.3.20\]
+
+##### Query link
+
+Download area: [Live Traffic NSW Historical Data Portal](https://livetraffic.com/historical-data-search)
+
+#### case2
+
+##### Data acknowledgement
+
+This study includes data sourced from the Atlas of Living Australia (ALA). The ALA is made possible by contributions from its partners and is supported by the Australian Government through the National Collaborative Research Infrastructure Strategy (NCRIS).
+
+##### Query details
+
+-   Species: Macropus giganteus
+
+-   filter_used
+
+    year:2019-2025
+
+    states: NSW
+
+##### Query links
+
+-   **Species Profile**: [Macropus giganteus – ALA](https://bie.ala.org.au/species/Macropus_giganteus)
+
+-   **Occurrence Records**: [Macropus giganteus Observations – ALA](https://biocache.ala.org.au/occurrences/666fb3e7-b82d-49ed-911d-d29e68b51ac3)
